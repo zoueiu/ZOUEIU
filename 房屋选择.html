@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>影长四季变化 · 双楼3D探究（深圳）</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif;
+            background: #dce6f0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 6px;
+            overflow: hidden;
+        }
+        .app {
+            width: 100%;
+            max-width: 1360px;
+            background: #f5f9ff;
+            border-radius: 32px;
+            box-shadow: 0 25px 60px rgba(0, 20, 40, 0.25);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 98vh;
+            max-height: 98vh;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        .header {
+            background: linear-gradient(145deg, #1a2f4f, #2a5298);
+            color: white;
+            padding: 8px 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 4px 14px;
+            border-bottom: 2px solid rgba(255, 215, 100, 0.25);
+            flex-shrink: 0;
+        }
+        .header h1 {
+            font-size: 1.3rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .header h1 small {
+            font-size: 0.7rem;
+            font-weight: 400;
+            opacity: 0.8;
+        }
+        .header .sub {
+            font-size: 0.8rem;
+            background: rgba(255,255,255,0.1);
+            padding: 4px 16px;
+            border-radius: 40px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .scene-wrap {
+            position: relative;
+            width: 100%;
+            flex: 1;
+            min-height: 0;
+            background: #0b1a2b;
+            overflow: hidden;
+            cursor: grab;
+        }
+        .scene-wrap canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .scene-wrap:active { cursor: grabbing; }
+
+        .info-badge-group {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 6px 16px;
+            flex-wrap: wrap;
+            justify-content: center;
+            z-index: 20;
+            pointer-events: none;
+            background: rgba(8, 20, 40, 0.55);
+            padding: 6px 20px;
+            border-radius: 60px;
+            border: 1px solid rgba(255,255,255,0.12);
+            box-shadow: 0 6px 24px rgba(0,0,0,0.25);
+        }
+        .badge-item {
+            color: #f0f4ff;
+            font-size: 0.8rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.3);
+        }
+        .badge-item .label {
+            opacity: 0.65;
+            font-weight: 400;
+        }
+        .badge-item .value {
+            font-weight: 700;
+            color: #ffe082;
+        }
+        .badge-item .value.block-yes {
+            color: #ff8a80;
+        }
+        .badge-item .value.block-no {
+            color: #a5d6a7;
+        }
+
+        .season-tag {
+            position: absolute;
+            top: 14px;
+            right: 20px;
+            background: rgba(0,0,0,0.5);
+            border-radius: 40px;
+            padding: 4px 18px 4px 16px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: white;
+            z-index: 20;
+            border: 1px solid rgba(255,255,200,0.15);
+            pointer-events: none;
+            letter-spacing: 0.5px;
+            box-shadow: 0 2px 14px rgba(0,0,0,0.3);
+        }
+        .location-tag {
+            position: absolute;
+            bottom: 18px;
+            left: 18px;
+            background: rgba(0,0,0,0.35);
+            border-radius: 30px;
+            padding: 4px 16px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: #cfd8e6;
+            z-index: 20;
+            border: 1px solid rgba(255,255,255,0.06);
+            pointer-events: none;
+        }
+
+        .controls {
+            padding: 8px 14px 10px;
+            background: #eef4fc;
+            border-top: 1px solid rgba(0, 0, 0, 0.04);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 12px;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .btn-group {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .btn-season {
+            padding: 5px 14px;
+            border-radius: 40px;
+            border: 2px solid #c8d4e4;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: white;
+            color: #2c405a;
+            font-family: inherit;
+            letter-spacing: 0.3px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+        }
+        .btn-season:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 20, 40, 0.1);
+        }
+        .btn-season.active {
+            border-color: #1e3c72;
+            background: #1e3c72;
+            color: white;
+            box-shadow: 0 4px 14px rgba(30, 60, 114, 0.3);
+        }
+        .btn-season.spring.active { background: #2e7d32; border-color: #2e7d32; }
+        .btn-season.summer.active { background: #bf360c; border-color: #bf360c; }
+        .btn-season.autumn.active { background: #bf6a00; border-color: #bf6a00; }
+        .btn-season.winter.active { background: #0d47a1; border-color: #0d47a1; }
+
+        .slider-group {
+            display: flex;
+            align-items: center;
+            gap: 5px 10px;
+            flex-wrap: wrap;
+            background: rgba(255,255,255,0.7);
+            padding: 3px 12px 3px 14px;
+            border-radius: 40px;
+            border: 1px solid #d4def0;
+        }
+        .slider-group label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #1f3a5e;
+        }
+        .slider-group input[type="range"] {
+            width: 80px;
+            accent-color: #2a5298;
+            cursor: pointer;
+            height: 5px;
+        }
+        .slider-value {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #1e3c72;
+            min-width: 42px;
+            text-align: center;
+        }
+
+        .direction-btn-group {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .btn-direction {
+            padding: 5px 14px;
+            border-radius: 40px;
+            border: 2px solid #c8d4e4;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: white;
+            color: #2c405a;
+            font-family: inherit;
+            letter-spacing: 0.3px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+        }
+        .btn-direction:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 20, 40, 0.1);
+        }
+        .btn-direction.active {
+            border-color: #1e3c72;
+            background: #1e3c72;
+            color: white;
+            box-shadow: 0 4px 14px rgba(30, 60, 114, 0.3);
+        }
+        .btn-direction.south.active { background: #00695c; border-color: #00695c; }
+        .btn-direction.north.active { background: #4e342e; border-color: #4e342e; }
+
+        .hint-text {
+            font-size: 0.62rem;
+            color: #4a607a;
+            text-align: center;
+            padding: 3px 10px;
+            background: rgba(255,255,255,0.4);
+            border-radius: 30px;
+            letter-spacing: 0.2px;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 820px) {
+            .header h1 { font-size: 1.0rem; }
+            .header .sub { font-size: 0.6rem; padding: 2px 10px; }
+            .btn-season { padding: 4px 10px; font-size: 0.65rem; }
+            .btn-direction { padding: 4px 10px; font-size: 0.65rem; }
+            .slider-group input[type="range"] { width: 56px; }
+            .controls { gap: 4px 6px; padding: 6px 8px; }
+            .badge-item { font-size: 0.65rem; }
+            .info-badge-group { padding: 4px 12px; gap: 4px 10px; top: 8px; }
+            .season-tag { top: 8px; right: 10px; font-size: 0.7rem; padding: 2px 12px; }
+            .location-tag { bottom: 10px; left: 10px; font-size: 0.6rem; padding: 2px 12px; }
+            .hint-text { font-size: 0.5rem; white-space: normal; }
+        }
+        @media (max-width: 480px) {
+            .slider-group { padding: 2px 8px; }
+            .slider-group input[type="range"] { width: 44px; }
+            .slider-value { min-width: 32px; font-size: 0.6rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="header">
+        <h1>🏠 两栋楼的影子 <small>· 窗户始终朝南</small></h1>
+        <span class="sub">📍 深圳 · 正午太阳</span>
+    </div>
+
+    <div class="scene-wrap" id="sceneWrap">
+        <canvas id="mainCanvas"></canvas>
+
+        <div class="location-tag" id="locationTag">北纬 22.5°</div>
+        <div class="season-tag" id="seasonTag">🌸 春分</div>
+        <div class="info-badge-group" id="infoGroup">
+            <span class="badge-item"><span class="label">太阳高度</span><span class="value" id="elevVal">50.0°</span></span>
+            <span class="badge-item"><span class="label">影长(前楼)</span><span class="value" id="shadowVal">12.0m</span></span>
+            <span class="badge-item"><span class="label">遮挡蓝楼</span><span class="value" id="blockVal">否</span></span>
+        </div>
+    </div>
+
+    <div class="controls" id="controls">
+        <div class="btn-group" id="seasonBtns">
+            <button class="btn-season spring active" data-season="spring">🌸 春分</button>
+            <button class="btn-season summer" data-season="summer">☀️ 夏至</button>
+            <button class="btn-season autumn" data-season="autumn">🍂 秋分</button>
+            <button class="btn-season winter" data-season="winter">❄️ 冬至</button>
+        </div>
+        <div class="direction-btn-group" id="directionBtns">
+            <button class="btn-direction south active" data-direction="south">⬇️ 正南</button>
+            <button class="btn-direction north" data-direction="north">⬆️ 正北</button>
+        </div>
+        <div class="slider-group">
+            <label>🔵 蓝楼楼层</label>
+            <input type="range" id="rearHeightSlider" min="3" max="10" value="6" step="1">
+            <span class="slider-value" id="rearHeightDisplay">6层</span>
+        </div>
+        <div class="slider-group">
+            <label>📏 间距</label>
+            <input type="range" id="distanceSlider" min="6" max="55" value="20" step="0.5">
+            <span class="slider-value" id="distanceDisplay">20m</span>
+        </div>
+        <span class="hint-text">🖱️ 拖拽旋转 · 滚轮缩放</span>
+    </div>
+</div>
+
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// --- 渲染器 ---
+const canvas = document.getElementById('mainCanvas');
+const container = document.getElementById('sceneWrap');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8fc9e6);
+
+const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.2, 200);
+camera.position.set(30, 22, 50);
+camera.lookAt(0, 4, -10);
+
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 4, -10);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.minDistance = 15;
+controls.maxDistance = 120;
+controls.maxPolarAngle = Math.PI * 0.48;
+controls.minPolarAngle = Math.PI * 0.08;
+controls.update();
+
+// --- 光照 + 太阳 ---
+const ambient = new THREE.AmbientLight(0xe0f0ff, 0.7);
+scene.add(ambient);
+
+const sunLight = new THREE.DirectionalLight(0xfff5e6, 2.8);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.width = 2048;
+sunLight.shadow.mapSize.height = 2048;
+sunLight.shadow.camera.near = 0.5;
+sunLight.shadow.camera.far = 150;
+sunLight.shadow.camera.left = -80;
+sunLight.shadow.camera.right = 80;
+sunLight.shadow.camera.top = 80;
+sunLight.shadow.camera.bottom = -80;
+sunLight.shadow.bias = -0.0006;
+sunLight.shadow.normalBias = 0.02;
+sunLight.position.set(0, 25, 25);
+sunLight.target.position.set(0, 0, 0);
+scene.add(sunLight);
+scene.add(sunLight.target);
+
+// 太阳视觉
+const sunMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(1.4, 24, 24),
+    new THREE.MeshBasicMaterial({ color: 0xfff4c2 })
+);
+sunMesh.position.copy(sunLight.position);
+scene.add(sunMesh);
+
+// 光晕
+const glowCanvas = document.createElement('canvas');
+glowCanvas.width = 128;
+glowCanvas.height = 128;
+const gctx = glowCanvas.getContext('2d');
+const grad = gctx.createRadialGradient(64,64,4,64,64,64);
+grad.addColorStop(0, 'rgba(255,240,180,1)');
+grad.addColorStop(0.25, 'rgba(255,220,100,0.7)');
+grad.addColorStop(0.6, 'rgba(255,180,50,0.3)');
+grad.addColorStop(1, 'rgba(255,150,20,0)');
+gctx.fillStyle = grad;
+gctx.fillRect(0,0,128,128);
+const glowTex = new THREE.CanvasTexture(glowCanvas);
+const glowSprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })
+);
+glowSprite.scale.set(10,10,1);
+glowSprite.position.copy(sunLight.position);
+scene.add(glowSprite);
+
+// --- 地面 ---
+const GROUND_W = 160;
+const GROUND_D = 120;
+const groundMat = new THREE.MeshStandardMaterial({ color: 0x7cb342, roughness: 0.9, metalness: 0 });
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(GROUND_W, GROUND_D), groundMat);
+ground.rotation.x = -Math.PI/2;
+ground.position.y = -0.05;
+ground.position.z = -15;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// 草地
+const grassGroup = new THREE.Group();
+for (let i=0; i<400; i++) {
+    const gx = (Math.random()-0.5)*(GROUND_W-20);
+    const gz = (Math.random()-0.5)*(GROUND_D-20) - 15;
+    const gh = 0.2 + Math.random()*0.6;
+    const blade = new THREE.Mesh(
+        new THREE.ConeGeometry(0.05, gh, 3),
+        new THREE.MeshStandardMaterial({ color: 0x5a8f4c, roughness: 0.7 })
+    );
+    blade.position.set(gx, gh/2-0.04, gz);
+    blade.castShadow = true;
+    blade.receiveShadow = true;
+    grassGroup.add(blade);
+}
+scene.add(grassGroup);
+
+// 小路
+const pathMat = new THREE.MeshStandardMaterial({ color: 0xcbbaa8, roughness: 0.8 });
+const path = new THREE.Mesh(new THREE.BoxGeometry(3, 0.06, GROUND_D-10), pathMat);
+path.position.set(0, 0.02, -15);
+path.receiveShadow = true;
+scene.add(path);
+
+// 树木
+function makeTree(x, z) {
+    const g = new THREE.Group();
+    const trunkH = 1.0 + Math.random()*1.0;
+    const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.2, 0.32, trunkH, 6),
+        new THREE.MeshStandardMaterial({ color: 0x8d6e63, roughness: 0.9 })
+    );
+    trunk.position.y = trunkH/2;
+    trunk.castShadow = true;
+    trunk.receiveShadow = true;
+    g.add(trunk);
+    const crownR = 0.7 + Math.random()*0.7;
+    const crownH = 1.2 + Math.random()*0.8;
+    const crown = new THREE.Mesh(
+        new THREE.ConeGeometry(crownR, crownH, 6),
+        new THREE.MeshStandardMaterial({ color: 0x4caf50, roughness: 0.7 })
+    );
+    crown.position.y = trunkH + crownH/2 - 0.2;
+    crown.castShadow = true;
+    crown.receiveShadow = true;
+    g.add(crown);
+    g.position.set(x, 0, z);
+    scene.add(g);
+}
+const treePos = [
+    [-30,-25],[-25,-20],[-32,-10],[-35,0],[-28,8],[-30,18],
+    [30,-25],[25,-20],[32,-10],[35,0],[28,8],[30,18],
+    [-20,-35],[-10,-32],[10,-35],[20,-32],
+    [-40,-15],[40,-15],[-42,5],[42,5],
+    [-38,25],[38,25],[-30,35],[30,35]
+];
+treePos.forEach(([x,z]) => makeTree(x,z));
+
+// --- 建筑参数 ---
+const HOUSE_W = 5.0, HOUSE_D = 5.0, FLOOR_H = 2.8;
+
+// 前楼 (红) - 固定10层
+const FRONT_FLOORS = 10;
+const frontHeight = FRONT_FLOORS * FLOOR_H;
+
+// 后楼 (蓝) - 可变楼层 3~10
+let rearFloors = 6;
+let rearHeight = rearFloors * FLOOR_H;
+
+const frontGroup = new THREE.Group();
+frontGroup.name = 'front';
+scene.add(frontGroup);
+
+const rearGroup = new THREE.Group();
+rearGroup.name = 'rear';
+rearGroup.position.set(0, 0, 0);
+scene.add(rearGroup);
+
+// 建造楼体 - 窗户在z正方向（南面）
+function buildHouse(height, color, roofColor, name) {
+    const group = new THREE.Group();
+    const w = HOUSE_W, d = HOUSE_D;
+    const body = new THREE.Mesh(
+        new THREE.BoxGeometry(w, height, d),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.05 })
+    );
+    body.position.y = height/2;
+    body.castShadow = true;
+    body.receiveShadow = true;
+    group.add(body);
+
+    const roof = new THREE.Mesh(
+        new THREE.ConeGeometry(w*0.7, w*0.4, 4),
+        new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.4, metalness: 0.1 })
+    );
+    roof.position.y = height + w*0.2;
+    roof.rotation.y = Math.PI/4;
+    roof.castShadow = true;
+    roof.receiveShadow = true;
+    group.add(roof);
+
+    // 只在南面（z正方向）添加窗户
+    const rows = Math.max(2, Math.floor(height / FLOOR_H));
+    const cols = 3;
+    const winW = w*0.25, winH = FLOOR_H*0.45;
+    const depthOff = 0.06;
+    const winMat = new THREE.MeshStandardMaterial({
+        color: 0xbbdefb, roughness: 0.1, metalness: 0.2,
+        emissive: 0x1a3a5a, emissiveIntensity: 0.15
+    });
+    for (let r=0; r<rows; r++) {
+        for (let c=0; c<cols; c++) {
+            const wx = -w*0.3 + c * (w*0.6 / (cols-1));
+            const wy = FLOOR_H*0.6 + r*FLOOR_H;
+            const geo = new THREE.BoxGeometry(winW, winH, depthOff);
+            const winF = new THREE.Mesh(geo, winMat.clone());
+            winF.position.set(wx, wy, d/2 + depthOff/2);
+            winF.castShadow = true;
+            group.add(winF);
+        }
+    }
+
+    // 门（也在南面）
+    const doorMat = new THREE.MeshStandardMaterial({ color: 0x4e342e, roughness: 0.6 });
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.8, 0.08), doorMat);
+    door.position.set(0, 0.9, d/2 + 0.04);
+    door.castShadow = true;
+    group.add(door);
+    const handle = new THREE.Mesh(
+        new THREE.SphereGeometry(0.05, 6, 6),
+        new THREE.MeshStandardMaterial({ color: 0xffd54f, metalness: 0.7, roughness: 0.2 })
+    );
+    handle.position.set(0.3, 1.0, d/2 + 0.1);
+    group.add(handle);
+
+    return group;
+}
+
+// 建造红楼
+function buildFrontHouse() {
+    while (frontGroup.children.length) frontGroup.remove(frontGroup.children[0]);
+    const house = buildHouse(frontHeight, 0xd32f2f, 0xb71c1c, 'front');
+    frontGroup.add(house);
+}
+
+// 建造蓝楼
+function buildRearHouse(floors) {
+    rearFloors = floors;
+    rearHeight = floors * FLOOR_H;
+    while (rearGroup.children.length) rearGroup.remove(rearGroup.children[0]);
+    const house = buildHouse(rearHeight, 0x1976d2, 0x0d47a1, 'rear');
+    rearGroup.add(house);
+}
+
+// 初始建造
+buildFrontHouse();
+buildRearHouse(6);
+
+// --- 状态 ---
+const LAT = 22.5;
+const SEASONS = {
+    spring: { name: '春分', decl: 0, icon: '🌸' },
+    summer: { name: '夏至', decl: 23.5, icon: '☀️' },
+    autumn: { name: '秋分', decl: 0, icon: '🍂' },
+    winter: { name: '冬至', decl: -23.5, icon: '❄️' }
+};
+let currentSeason = 'spring';
+let currentDirection = 'south';
+let distance = 20;
+
+// --- 核心计算 ---
+function solarElevation(decl) {
+    return 90 - Math.abs(LAT - decl);
+}
+function shadowLen(height, elev) {
+    if (elev < 0.5) return 999;
+    return height / Math.tan(elev * Math.PI/180);
+}
+
+// --- 更新场景 ---
+function updateScene() {
+    const season = SEASONS[currentSeason];
+    const elev = solarElevation(season.decl);
+    const elevRad = elev * Math.PI/180;
+    const frontShadow = shadowLen(frontHeight, elev);
+
+    // 正南：太阳在z正方向（南）
+    // 正北：太阳在z负方向（北）
+    const dir = currentDirection === 'south' ? 1 : -1;
+    const dist = 50;
+    const sy = Math.sin(elevRad) * dist;
+    const sz = Math.cos(elevRad) * dist * dir;
+    sunLight.position.set(0, sy, sz);
+    sunLight.target.position.set(0, 0, 0);
+    sunMesh.position.copy(sunLight.position);
+    glowSprite.position.copy(sunLight.position);
+
+    // 红楼位置：正南时在z负方向（南侧），正北时在z正方向（北侧）
+    const frontZ = currentDirection === 'south' ? -distance : distance;
+    frontGroup.position.set(0, 0, frontZ);
+
+    // 建筑不旋转，窗户始终朝南（z正方向）
+    // 正南：窗户朝南，面向太阳 ✓
+    // 正北：窗户朝南，背对太阳 ✓
+    frontGroup.rotation.y = 0;
+    rearGroup.rotation.y = 0;
+
+    document.getElementById('elevVal').textContent = elev.toFixed(1) + '°';
+    document.getElementById('shadowVal').textContent = frontShadow.toFixed(1) + 'm';
+    const blocked = frontShadow > distance;
+    const blockEl = document.getElementById('blockVal');
+    blockEl.textContent = blocked ? '是' : '否';
+    blockEl.className = 'value ' + (blocked ? 'block-yes' : 'block-no');
+    const dirText = currentDirection === 'south' ? '正南' : '正北';
+    document.getElementById('seasonTag').textContent = `${season.icon} ${season.name}  (高度角 ${elev.toFixed(1)}°) · ${dirText}`;
+}
+
+// --- 事件绑定 ---
+document.querySelectorAll('.btn-season').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const s = btn.dataset.season;
+        if (!SEASONS[s]) return;
+        currentSeason = s;
+        document.querySelectorAll('.btn-season').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        updateScene();
+    });
+});
+
+document.querySelectorAll('.btn-direction').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const d = btn.dataset.direction;
+        if (!d) return;
+        currentDirection = d;
+        document.querySelectorAll('.btn-direction').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        updateScene();
+    });
+});
+
+const rearSlider = document.getElementById('rearHeightSlider');
+const rearDisplay = document.getElementById('rearHeightDisplay');
+rearSlider.addEventListener('input', () => {
+    const val = parseInt(rearSlider.value);
+    buildRearHouse(val);
+    rearDisplay.textContent = `${val}层 (${(val*FLOOR_H).toFixed(1)}m)`;
+    updateScene();
+});
+
+const distSlider = document.getElementById('distanceSlider');
+const distDisplay = document.getElementById('distanceDisplay');
+distSlider.addEventListener('input', () => {
+    distance = parseFloat(distSlider.value);
+    distDisplay.textContent = distance.toFixed(0) + 'm';
+    updateScene();
+});
+
+function resizeRenderer() {
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+}
+window.addEventListener('resize', resizeRenderer);
+resizeRenderer();
+
+function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    const pulse = 1 + 0.05 * Math.sin(Date.now() * 0.004);
+    glowSprite.scale.set(10*pulse, 10*pulse, 1);
+    renderer.render(scene, camera);
+}
+
+updateScene();
+animate();
+
+window.addEventListener('keydown', (e) => {
+    const map = { '1': 'spring', '2': 'summer', '3': 'autumn', '4': 'winter' };
+    const s = map[e.key];
+    if (s) document.querySelector(`.btn-season[data-season="${s}"]`)?.click();
+    if (e.key === '5') document.querySelector('.btn-direction.south')?.click();
+    if (e.key === '6') document.querySelector('.btn-direction.north')?.click();
+});
+
+console.log('🏠 双楼影长探究 (窗户始终朝南)');
+</script>
+</body>
+</html>
